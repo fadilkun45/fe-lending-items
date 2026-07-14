@@ -1,4 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
+import { cookies } from "./cookies";
 
 
 interface AxiosCustomConfig extends InternalAxiosRequestConfig {
@@ -14,12 +15,12 @@ const AxiosHandler = axios.create({
     }
 })
 
-axios.interceptors.response.use((response) => {
+AxiosHandler.interceptors.response.use((response) => {
     return response
 }, (error) => {
 
-    if (error.response?.status === 401) {
-        localStorage.removeItem(import.meta.env.VITE_APP_BEARER_TOKEN_KEY)
+    if (error.response?.status === 401 && window.location.pathname !== '/login') {
+        cookies.deleteCookie(import.meta.env.VITE_APP_BEARER_TOKEN_KEY)
         window.location.href = '/login'
     }
 
@@ -28,7 +29,7 @@ axios.interceptors.response.use((response) => {
 
 
 AxiosHandler.interceptors.request.use((config: AxiosCustomConfig) => {
-    const token = localStorage.getItem(import.meta.env.VITE_APP_BEARER_TOKEN_KEY)
+    const token = cookies.getCookie(import.meta.env.VITE_APP_BEARER_TOKEN_KEY)
 
     if (token && !config.skipAuth) {
         config.headers.Authorization = `Bearer ${token}`
@@ -41,11 +42,11 @@ AxiosHandler.interceptors.request.use((config: AxiosCustomConfig) => {
 
 
 const Apis = {
-    Get: (url: string, params = {}, config = {}) => AxiosHandler.get(url, { params, ...config }),
-    Post: (url: string, data = {}, config = {}) => AxiosHandler.post(url, { data, ...config }),
-    Put: (url: string, data = {}, config = {}) => AxiosHandler.put(url, { data, ...config }),
-    Delete: (url: string, data = {}, config = {}) => AxiosHandler.delete(url, { data, ...config }),
-    Patch: (url: string, data = {}, config = {}) => AxiosHandler.patch(url, { data, ...config }),
+    Get: (url: string, params = {}, config = {}) => AxiosHandler.get(url, { params, ...config }).then((res) => res.data),
+    Post: (url: string, data = {}, config = {}) => AxiosHandler.post(url, data, config).then((res) => res.data),
+    Put: (url: string, data = {}, config = {}) => AxiosHandler.put(url, data, config).then((res) => res.data),
+    Delete: (url: string, data = {}, config = {}) => AxiosHandler.delete(url, { data, ...config }).then((res) => res.data),
+    Patch: (url: string, data = {}, config = {}) => AxiosHandler.patch(url, data, config).then((res) => res.data),
 }
 
 

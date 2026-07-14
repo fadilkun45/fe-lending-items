@@ -1,12 +1,17 @@
-import type { FormEvent } from "react"
+import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
 import Input from "../../components/ui/Input"
+import Select from "../../components/ui/Select"
 import { dummyCategories, dummyItems } from "../../data/dummy"
-import type { ItemStatus } from "../../interface/item"
+import type { ItemStatus, postCreateItem } from "../../interface/item"
+import { helperFunctions } from "../../utils/helpers"
+import { currentUser } from "../../data/dummy"
 
 const statusOptions: ItemStatus[] = ["AVAILABLE", "BORROWED", "SUSPEND", "REMOVE"]
+const categoryOptions = helperFunctions.formatOptionsDropdown(dummyCategories, "id", "name")
+const statusSelectOptions = statusOptions.map((status) => ({ value: status, label: status }))
 
 const ItemForm = () => {
     const { id } = useParams()
@@ -15,8 +20,23 @@ const ItemForm = () => {
     const isEdit = Boolean(id)
     const item = isEdit ? dummyItems.find((it) => it.id === Number(id)) : undefined
 
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault()
+    const [form, setForm] = useState<postCreateItem>({
+        name: item?.name ?? "",
+        serial_no: item?.serial_no ?? "",
+        condition: item?.condition ?? "",
+        status: item?.status ?? "AVAILABLE",
+        category_id: item?.category_id ?? 0,
+        owner_id: currentUser.id,
+    })
+
+    const category = categoryOptions.find((opt) => opt.value === form.category_id) ?? null
+    const status = statusSelectOptions.find((opt) => opt.value === form.status) ?? null
+
+    const handleChange = (key: keyof postCreateItem, value: string | number) => {
+        setForm((prev) => ({ ...prev, [key]: value }))
+    }
+
+    const handleSubmit = () => {
         toast.success(isEdit ? "Item updated" : "Item created")
         navigate("/my-items")
     }
@@ -35,13 +55,14 @@ const ItemForm = () => {
                     {isEdit ? "Update your item details." : "List a new item for others to borrow."}
                 </p>
 
-                <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-y-4">
+                <div className="mt-6 flex flex-col gap-y-4">
                     <Input
                         id="name"
                         label="Name"
                         type="text"
                         placeholder="e.g. Cordless Drill"
-                        defaultValue={item?.name}
+                        value={form.name}
+                        onChange={(e) => handleChange("name", e.target.value)}
                         required
                     />
                     <Input
@@ -49,7 +70,8 @@ const ItemForm = () => {
                         label="Serial number"
                         type="text"
                         placeholder="e.g. DRL-2201"
-                        defaultValue={item?.serial_no}
+                        value={form.serial_no}
+                        onChange={(e) => handleChange("serial_no", e.target.value)}
                         required
                     />
                     <Input
@@ -57,48 +79,30 @@ const ItemForm = () => {
                         label="Condition"
                         type="text"
                         placeholder="e.g. Good, Like new"
-                        defaultValue={item?.condition}
+                        value={form.condition}
+                        onChange={(e) => handleChange("condition", e.target.value)}
                         required
                     />
 
-                    <div className="flex flex-col gap-y-1.5">
-                        <label htmlFor="category" className="text-sm font-medium text-gray-700">
-                            Category
-                        </label>
-                        <select
-                            id="category"
-                            defaultValue={item?.category_id ?? ""}
-                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-gray-900 focus:outline-none"
-                            required
-                        >
-                            <option value="" disabled>
-                                Select a category
-                            </option>
-                            {dummyCategories.map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                    {cat.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <Select
+                        id="category"
+                        label="Category"
+                        placeholder="Select a category"
+                        options={categoryOptions}
+                        value={category}
+                        onChange={(opt) => handleChange("category_id", (opt as typeof category)?.value ?? 0)}
+                    />
 
                     {isEdit && (
-                        <div className="flex flex-col gap-y-1.5">
-                            <label htmlFor="status" className="text-sm font-medium text-gray-700">
-                                Status
-                            </label>
-                            <select
-                                id="status"
-                                defaultValue={item?.status}
-                                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-gray-900 focus:outline-none"
-                            >
-                                {statusOptions.map((status) => (
-                                    <option key={status} value={status}>
-                                        {status}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <Select
+                            id="status"
+                            label="Status"
+                            options={statusSelectOptions}
+                            value={status}
+                            onChange={(opt) =>
+                                handleChange("status", (opt as typeof status)?.value ?? "AVAILABLE")
+                            }
+                        />
                     )}
 
                     <div className="mt-2 flex justify-end gap-x-3">
@@ -107,9 +111,11 @@ const ItemForm = () => {
                                 Cancel
                             </Button>
                         </Link>
-                        <Button type="submit">{isEdit ? "Save changes" : "Create item"}</Button>
+                        <Button type="button" onClick={handleSubmit}>
+                            {isEdit ? "Save changes" : "Create item"}
+                        </Button>
                     </div>
-                </form>
+                </div>
             </div>
         </div>
     )

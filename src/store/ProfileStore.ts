@@ -1,6 +1,5 @@
 import { create } from "zustand"
 import type { userData } from "../interface/auth"
-import { currentUser } from "../data/dummy"
 
 interface ProfileState {
     profile: userData | null
@@ -9,7 +8,7 @@ interface ProfileState {
 }
 
 const profileStore = create<ProfileState>((set) => ({
-    profile: currentUser,
+    profile: null,
     setProfile: (profile) => set({ profile }),
     clearProfile: () => set({ profile: null }),
 }))

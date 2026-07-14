@@ -1,15 +1,38 @@
+import { useState } from "react"
 import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
+import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
 import Input from "../../components/ui/Input"
+import PasswordInput from "../../components/ui/PasswordInput"
 import hero from "../../assets/hero.png"
+import UsersServices from "../../services/users.apis"
+import profileStore from "../../store/ProfileStore"
+import loadingStore from "../../store/LoadingStore"
 
 const Login = () => {
     const navigate = useNavigate()
+    const setProfile = profileStore((state) => state.setProfile)
+    const setLoading = loadingStore((state) => state.setLoading)
+
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
 
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        navigate("/")
+        setLoading(true)
+
+        UsersServices.login({ email, password })
+            .then((res) => {
+                setProfile(res.user)
+                navigate("/")
+            })
+            .catch((err) => {
+                toast.error(err.response?.data?.message ?? "Login failed")
+            })
+            .finally(() => {
+                setLoading(false)
+            })
     }
 
     return (
@@ -26,8 +49,23 @@ const Login = () => {
                     </p>
 
                     <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-y-4">
-                        <Input id="email" label="Email" type="email" placeholder="you@mail.com" required />
-                        <Input id="password" label="Password" type="password" placeholder="••••••••" required />
+                        <Input
+                            id="email"
+                            label="Email"
+                            type="email"
+                            placeholder="you@mail.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                        />
+                        <PasswordInput
+                            id="password"
+                            label="Password"
+                            placeholder="••••••••"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                        />
                         <Button type="submit" className="mt-2 w-full">
                             Sign in
                         </Button>

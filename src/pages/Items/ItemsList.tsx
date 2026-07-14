@@ -1,7 +1,11 @@
 import { Link } from "react-router"
 import Badge from "../../components/ui/Badge"
+import Select from "../../components/ui/Select"
 import EmptyState from "../../components/utilities/EmptyState"
 import { dummyCategories, dummyItems } from "../../data/dummy"
+import { helperFunctions } from "../../utils/helpers"
+
+const categoryOptions = helperFunctions.formatOptionsDropdown(dummyCategories, "id", "name")
 
 const ItemsList = () => {
     const items = dummyItems.filter((item) => item.status === "AVAILABLE" || item.status === "BORROWED")
@@ -19,14 +23,13 @@ const ItemsList = () => {
                     placeholder="Search items..."
                     className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
                 />
-                <select className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-gray-900 focus:outline-none">
-                    <option value="">All categories</option>
-                    {dummyCategories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                            {cat.name}
-                        </option>
-                    ))}
-                </select>
+                <div className="sm:w-56">
+                    <Select
+                        options={categoryOptions}
+                        placeholder="All categories"
+                        isClearable
+                    />
+                </div>
             </div>
 
             {items.length === 0 ? (

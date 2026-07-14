@@ -18,10 +18,6 @@ export interface postRegister {
 }
 
 export interface getLogin {
-    code: number
-    status: string
-    data: {
-        token: string
-        user: userData
-    }
+    token: string
+    user: userData
 }

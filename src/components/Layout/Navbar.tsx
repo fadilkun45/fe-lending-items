@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import { ListIcon, SignOutIcon } from "@phosphor-icons/react"
 import profileStore from "../../store/ProfileStore"
+import { cookies } from "../../utils/cookies"
+import { helperFunctions } from "../../utils/helpers"
 
 interface NavbarProps {
     onMenuClick: () => void
@@ -13,15 +15,11 @@ const Navbar = ({ onMenuClick }: NavbarProps) => {
     const clearProfile = profileStore((state) => state.clearProfile)
     const [showDropdown, setShowDropdown] = useState(false)
 
-    const initials = (profile?.name ?? "?")
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()
+    const initials = helperFunctions.getSingkatan(profile?.name ?? "?")
 
     const handleLogout = () => {
         setShowDropdown(false)
+        cookies.deleteCookie(import.meta.env.VITE_APP_BEARER_TOKEN_KEY)
         clearProfile()
         navigate("/login")
     }
