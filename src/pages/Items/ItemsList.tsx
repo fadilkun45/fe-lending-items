@@ -4,7 +4,7 @@ import Badge from "../../components/ui/Badge"
 import EmptyState from "../../components/utilities/EmptyState"
 import ItemsServices from "../../services/items.apis"
 import loadingStore from "../../store/LoadingStore"
-import type { itemData } from "../../interface/item"
+import type { getItem, itemData } from "../../interface/item"
 
 const PAGE_SIZE = 12
 
@@ -19,8 +19,9 @@ const ItemsList = () => {
         setLoading(true)
         ItemsServices.getItems(`?page=${page}&page_size=${PAGE_SIZE}`)
             .then((res) => {
-                setItems(res.data)
-                setTotal(res.total)
+                const data = res as getItem
+                setItems(data.data)
+                setTotal(data.total)
             })
             .finally(() => {
                 setLoading(false)
@@ -55,7 +56,7 @@ const ItemsList = () => {
                             <div className="flex flex-col gap-y-1 text-sm text-gray-500">
                                 <p>Serial: {item.serial_no}</p>
                                 <p>Category: {item.category?.name ?? "-"}</p>
-                                <p>Condition: {item.condition}</p>
+                                {/* <p>Condition: {item.condition}</p> */}
                             </div>
                             <p className="mt-auto border-t border-gray-100 pt-3 text-xs text-gray-400">
                                 Owned by {item.owner?.name ?? "-"}

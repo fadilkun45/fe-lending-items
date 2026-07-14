@@ -1,11 +1,9 @@
 import Apis from "../utils/Apis"
-import type { getLoan, postCreateLoan } from "../interface/loan"
+import type { postCreateLoan } from "../interface/loan"
 
 const LoansServices = {
     getLoansByBorrower: function (borrowerId: number, params: string = "") {
-        return Apis.Get(`/api/loans/borrower/${borrowerId}${params}`).then((res) => {
-            return res as getLoan
-        })
+        return Apis.Get(`/api/loans/borrower/${borrowerId}${params}`)
     },
     borrowItem: function (body: postCreateLoan) {
         return Apis.Post("/api/loans", body)

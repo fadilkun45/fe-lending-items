@@ -22,9 +22,9 @@ const ItemDetail = () => {
 
     const fetchItem = () => {
         setPageLoading(true)
-        ItemsServices.getItem(`/${id}`)
+        ItemsServices.getItems(`/${id}`)
             .then((res) => {
-                setItem(res)
+                setItem(res.data as itemData)
             })
             .catch(() => {
                 setItem(null)
@@ -75,7 +75,7 @@ const ItemDetail = () => {
 
     const fields = [
         { label: "Serial number", value: item.serial_no },
-        { label: "Condition", value: item.condition },
+        // { label: "Condition", value: item.condition },
         { label: "Category", value: item.category?.name ?? "-" },
         { label: "Owner", value: item.owner?.name ?? "-" },
         { label: "Listed at", value: dayjs(item.created_at).format("DD MMM YYYY") },

@@ -9,7 +9,7 @@ import TablePaginate from "../../components/utilities/TablePaginate"
 import LoansServices from "../../services/loans.apis"
 import profileStore from "../../store/ProfileStore"
 import loadingStore from "../../store/LoadingStore"
-import type { loanData } from "../../interface/loan"
+import type { getLoan, loanData } from "../../interface/loan"
 
 const PAGE_SIZE = 10
 
@@ -29,8 +29,9 @@ const MyLoans = () => {
         setLoading(true)
         LoansServices.getLoansByBorrower(profile.id, `?page=${page}&page_size=${PAGE_SIZE}`)
             .then((res) => {
-                setLoans(res.data)
-                setTotal(res.total)
+                const data = res as getLoan
+                setLoans(data.data)
+                setTotal(data.total)
             })
             .finally(() => {
                 setLoading(false)
