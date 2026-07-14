@@ -75,7 +75,7 @@ const ItemDetail = () => {
 
     const fields = [
         { label: "Serial number", value: item.serial_no },
-        // { label: "Condition", value: item.condition },
+        { label: "Condition", value: item.condition },
         { label: "Category", value: item.category?.name ?? "-" },
         { label: "Owner", value: item.owner?.name ?? "-" },
         { label: "Listed at", value: dayjs(item.created_at).format("DD MMM YYYY") },
@@ -104,7 +104,7 @@ const ItemDetail = () => {
 
                 <div className="mt-8 border-t border-gray-100 pt-6">
                     <Button
-                        disabled={item.status !== "AVAILABLE"}
+                        disabled={item.status !== "AVAILABLE" || item.owner_id === profile?.id}
                         onClick={() => setShowBorrowModal(true)}
                     >
                         Borrow this item

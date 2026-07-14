@@ -17,11 +17,16 @@ const MyLoans = () => {
     const profile = profileStore((state) => state.profile)
     const setLoading = loadingStore((state) => state.setLoading)
 
-    const [loans, setLoans] = useState<loanData[]>([])
     const [page, setPage] = useState(1)
     const [total, setTotal] = useState(0)
     const [returnTarget, setReturnTarget] = useState<loanData | null>(null)
     const [submitting, setSubmitting] = useState(false)
+    const [paramsFetch, setParamsFetch] = useState<getLoan>({
+        page: 1,
+        page_size: PAGE_SIZE,
+        data: [],
+        total: 0
+    })
 
     const fetchLoans = () => {
         if (!profile) return
@@ -29,9 +34,9 @@ const MyLoans = () => {
         setLoading(true)
         LoansServices.getLoansByBorrower(profile.id, `?page=${page}&page_size=${PAGE_SIZE}`)
             .then((res) => {
-                const data = res as getLoan
-                setLoans(data.data)
-                setTotal(data.total)
+                console.log(res)
+                setParamsFetch(res)
+                setTotal(res.total)
             })
             .finally(() => {
                 setLoading(false)
@@ -40,7 +45,6 @@ const MyLoans = () => {
 
     useEffect(() => {
         fetchLoans()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, profile?.id])
 
     const handleReturn = () => {
@@ -63,8 +67,8 @@ const MyLoans = () => {
 
     // Backend hanya punya satu endpoint gabungan (Active+Returned) dengan satu pagination.
     // Split Active/History dilakukan pada data per-halaman yang sama; kedua tabel berbagi satu paging.
-    const activeLoans = loans.filter((loan) => loan.status === "ACTIVE")
-    const historyLoans = loans.filter((loan) => loan.status === "RETURNED")
+    const activeLoans = paramsFetch.data.filter((loan) => loan.status === "BORROWED")
+    const historyLoans = paramsFetch.data.filter((loan) => loan.status === "RETURNED")
 
     const activeColumns = [
         { title: "Item", cell: (row: loanData) => <span className="font-medium text-gray-900">{row.item.name}</span> },

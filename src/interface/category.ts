@@ -21,8 +21,6 @@ export interface Meta {
 }
 
 export interface getCategory {
-    code: number
-    status: string
     data: categoryData[]
     page: number
     page_size: number

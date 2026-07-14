@@ -5,32 +5,79 @@ import EmptyState from "../../components/utilities/EmptyState"
 import ItemsServices from "../../services/items.apis"
 import loadingStore from "../../store/LoadingStore"
 import type { getItem, itemData } from "../../interface/item"
+import TablePaginate from "../../components/utilities/TablePaginate"
+import Button from "../../components/ui/Button"
 
 const PAGE_SIZE = 12
 
 const ItemsList = () => {
     const setLoading = loadingStore((state) => state.setLoading)
 
-    const [items, setItems] = useState<itemData[]>([])
-    const [page, setPage] = useState(1)
-    const [total, setTotal] = useState(0)
+    const [paramsFetch, setParamsFetch] = useState<getItem>({
+        page: 1,
+        page_size: PAGE_SIZE,
+        total: 0,
+        data: [],
+    })
 
-    useEffect(() => {
+
+    const fetchData = (page: number, page_size: number) => {
         setLoading(true)
-        ItemsServices.getItems(`?page=${page}&page_size=${PAGE_SIZE}`)
+        ItemsServices.getItems(`?page=${page}&page_size=${page_size}`)
             .then((res) => {
-                const data = res as getItem
-                setItems(data.data)
-                setTotal(data.total)
+                console.log(res)
+                setParamsFetch(res)
             })
             .finally(() => {
                 setLoading(false)
             })
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page])
+    }
 
-    const visibleItems = items.filter((item) => item.status === "AVAILABLE" || item.status === "BORROWED")
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+    const handleChange = (page: number) => {
+        fetchData(page, 10)
+    }
+
+    useEffect(() => {
+        fetchData(paramsFetch.page, paramsFetch.page_size)
+    }, [])
+
+
+    const columnList = [
+        {
+            title: "Name",
+            cell: (row: itemData) => row.name,
+        },
+        {
+            title: "Serial No",
+            cell: (row: itemData) => row.serial_no,
+        },
+        {
+            title: "Category",
+            cell: (row: itemData) => row.category?.name,
+        },
+        {
+            title: "Status",
+            cell: (row: itemData) => <Badge status={row.status} />,
+        },
+        {
+            title: "Owner",
+            cell: (row: itemData) => row.owner?.name,
+        },
+        {
+            title: "Actions",
+            cell: (row: itemData) => (
+                <div className="flex gap-x-2">
+                    <Link to={`/items/${row.id}`}>
+                        <Button type="button" variant="secondary">
+                            View
+                        </Button>
+                    </Link>
+                </div>
+            ),
+        },
+    ]
+
+
 
     return (
         <div className="flex flex-col gap-y-6">
@@ -39,54 +86,22 @@ const ItemsList = () => {
                 <p className="text-sm text-gray-500">Find items shared by other people.</p>
             </div>
 
-            {visibleItems.length === 0 ? (
-                <EmptyState title="No items found" description="There are no items to browse right now." />
-            ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {visibleItems.map((item) => (
-                        <Link
-                            key={item.id}
-                            to={`/items/${item.id}`}
-                            className="flex flex-col gap-y-3 rounded-xl border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
-                        >
-                            <div className="flex items-start justify-between gap-x-2">
-                                <p className="font-medium text-gray-900">{item.name}</p>
-                                <Badge status={item.status} />
-                            </div>
-                            <div className="flex flex-col gap-y-1 text-sm text-gray-500">
-                                <p>Serial: {item.serial_no}</p>
-                                <p>Category: {item.category?.name ?? "-"}</p>
-                                {/* <p>Condition: {item.condition}</p> */}
-                            </div>
-                            <p className="mt-auto border-t border-gray-100 pt-3 text-xs text-gray-400">
-                                Owned by {item.owner?.name ?? "-"}
-                            </p>
-                        </Link>
-                    ))}
-                </div>
-            )}
+            {
+                paramsFetch.total === 0 ? <EmptyState
+                    title="No items found"
+                    description="There are no items to browse right now."
+                /> :
+                    <TablePaginate
+                        data={paramsFetch.data}
+                        columns={columnList}
+                        page={paramsFetch.page}
+                        pageSize={paramsFetch.page_size}
+                        total={paramsFetch.total}
+                        onChangePage={handleChange}
+                    />
+            }
 
-            <div className="flex items-center justify-between text-sm text-gray-600">
-                <p>
-                    Page {page} of {totalPages} — {total} total
-                </p>
-                <div className="flex gap-x-2">
-                    <button
-                        disabled={page <= 1}
-                        onClick={() => setPage((prev) => prev - 1)}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        Prev
-                    </button>
-                    <button
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((prev) => prev + 1)}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        Next
-                    </button>
-                </div>
-            </div>
+
         </div>
     )
 }

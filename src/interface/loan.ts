@@ -1,4 +1,4 @@
-export type LoanStatus = 'ACTIVE' | 'RETURNED'
+export type LoanStatus = 'BORROWED' | 'RETURNED'
 
 export interface loanData {
     id: number
@@ -22,8 +22,6 @@ export interface postCreateLoan {
 }
 
 export interface getLoan {
-    code: number
-    status: string
     data: loanData[]
     page: number
     page_size: number

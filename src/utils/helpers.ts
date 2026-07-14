@@ -12,13 +12,13 @@ export const helperFunctions = {
             .slice(0, 2)
             .toUpperCase()
     },
-    formatOptionsDropdown: <T, V extends keyof T>(
+    formatOptionsDropdown: <T extends Record<string, unknown>>(
         data: T[],
-        valueKey: T[V] extends string | number ? V : never,
+        valueKey: keyof T,
         labelKey: keyof T
     ) => {
         return data.map((item) => ({
-            value: item[valueKey] as string | number,
+            value: item[valueKey],
             label: String(item[labelKey]),
         }))
     },

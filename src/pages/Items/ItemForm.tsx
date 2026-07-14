@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
@@ -8,14 +8,19 @@ import { dummyCategories, dummyItems } from "../../data/dummy"
 import type { ItemStatus, postCreateItem } from "../../interface/item"
 import { helperFunctions } from "../../utils/helpers"
 import { currentUser } from "../../data/dummy"
+import ItemsServices from "../../services/items.apis"
+import CategoriesServices from "../../services/categories.apis"
+import profileStore from "../../store/ProfileStore"
 
 const statusOptions: ItemStatus[] = ["AVAILABLE", "BORROWED", "SUSPEND", "REMOVE"]
-const categoryOptions = helperFunctions.formatOptionsDropdown(dummyCategories, "id", "name")
+// const categoryOptions = helperFunctions.formatOptionsDropdown(dummyCategories, "id", "name")
 const statusSelectOptions = statusOptions.map((status) => ({ value: status, label: status }))
 
 const ItemForm = () => {
     const { id } = useParams()
     const navigate = useNavigate()
+    const [categoryOptions, setCategoryOptions] = useState([])
+    const profile = profileStore((state) => state.profile)
 
     const isEdit = Boolean(id)
     const item = isEdit ? dummyItems.find((it) => it.id === Number(id)) : undefined
@@ -26,7 +31,7 @@ const ItemForm = () => {
         condition: item?.condition ?? "",
         status: item?.status ?? "AVAILABLE",
         category_id: item?.category_id ?? 0,
-        owner_id: currentUser.id,
+        owner_id: profile.id,
     })
 
     const category = categoryOptions.find((opt) => opt.value === form.category_id) ?? null
@@ -36,9 +41,41 @@ const ItemForm = () => {
         setForm((prev) => ({ ...prev, [key]: value }))
     }
 
+
+    useEffect(() => {
+            CategoriesServices.getCategories().then((res) => {
+            setCategoryOptions(helperFunctions.formatOptionsDropdown(res.data, "id", "name"))
+        })
+    }, [])
+
     const handleSubmit = () => {
-        toast.success(isEdit ? "Item updated" : "Item created")
-        navigate("/my-items")
+        if (isEdit) {
+            ItemsServices.putItems(parseInt(id), form)
+                .then(() => {
+                    toast.success("Item updated")
+                    navigate("/my-items")
+                })
+                .catch(() => {
+                    toast.error("Failed to update item")
+                })
+        } else {
+            ItemsServices.postItems(form)
+                .then(() => {
+                    toast.success("Item created")
+                    navigate("/my-items")
+                })
+                .catch(() => {
+                    toast.error("Failed to create item")
+                })
+        }
+
+    }
+
+    const handleDisabled = () => {
+        if(!form.name || !form.category_id || !form.owner_id){
+            return true
+        }
+        return false
     }
 
     return (
@@ -74,7 +111,7 @@ const ItemForm = () => {
                         onChange={(e) => handleChange("serial_no", e.target.value)}
                         required
                     />
-                    <Input
+                    {/* <Input
                         id="condition"
                         label="Condition"
                         type="text"
@@ -82,7 +119,7 @@ const ItemForm = () => {
                         value={form.condition}
                         onChange={(e) => handleChange("condition", e.target.value)}
                         required
-                    />
+                    /> */}
 
                     <Select
                         id="category"
@@ -111,7 +148,7 @@ const ItemForm = () => {
                                 Cancel
                             </Button>
                         </Link>
-                        <Button type="button" onClick={handleSubmit}>
+                        <Button type="button" onClick={handleSubmit} disabled={handleDisabled()}>
                             {isEdit ? "Save changes" : "Create item"}
                         </Button>
                     </div>

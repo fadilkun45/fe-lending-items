@@ -1,19 +1,28 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import dayjs from "dayjs"
 import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
 import EmptyState from "../../components/utilities/EmptyState"
 import ModalCustom from "../../components/utilities/ModalCustom"
 import TablePaginate from "../../components/utilities/TablePaginate"
-import { dummyCategories } from "../../data/dummy"
-import type { categoryData } from "../../interface/category"
+import type { categoryData, getCategory } from "../../interface/category"
 import ModalAdd from "./ModalAdd"
+import CategoriesServices from "../../services/categories.apis"
+import loadingStore from "../../store/LoadingStore"
 
 const Categories = () => {
     const [showModalAdd, setShowModalAdd] = useState(false)
     const [isEdit, setIsEdit] = useState(false)
     const [detailData, setDetailData] = useState<categoryData | null>(null)
     const [deleteTarget, setDeleteTarget] = useState<categoryData | null>(null)
+    const [deleting, setDeleting] = useState(false)
+    const setLoading = loadingStore((state) => state.setLoading)
+    const [paramsFetch, setParamsFetch] = useState<getCategory>({
+        page: 1,
+        page_size: 10,
+        data: [],
+        total: 0,
+    })
 
     const handleEdit = (row: categoryData) => {
         setIsEdit(true)
@@ -21,10 +30,47 @@ const Categories = () => {
         setShowModalAdd(true)
     }
 
+    const fetchData = (page: number, page_size: number) => {
+        setLoading(true)
+        CategoriesServices.getCategories(`?page=${page}&page_size=${page_size}`)
+            .then((res) => {
+                setParamsFetch(res)
+            })
+            .finally(() => {
+                setLoading(false)
+            })
+    }
+
+    const handleChange = (page: number) => {
+        fetchData(page, paramsFetch.page_size)
+    }
+
     const handleSubmit = () => {
         setShowModalAdd(false)
-        toast.success(isEdit ? "Category updated" : "Category created")
+        fetchData(paramsFetch.page, paramsFetch.page_size)
     }
+
+    const handleDelete = () => {
+        if (!deleteTarget) return
+        setDeleting(true)
+        CategoriesServices.deleteCategories(String(deleteTarget.id))
+            .then(() => {
+                toast.success("Category deleted")
+                setDeleteTarget(null)
+                fetchData(paramsFetch.page, paramsFetch.page_size)
+            })
+            .catch(() => {
+                toast.error("Failed to delete category")
+            })
+            .finally(() => {
+                setDeleting(false)
+            })
+    }
+
+    useEffect(() => {
+        setLoading(true)
+        fetchData(paramsFetch.page, paramsFetch.page_size)
+    }, [])
 
     const columnList = [
         {
@@ -82,18 +128,19 @@ const Categories = () => {
                 </Button>
             </div>
 
-            {dummyCategories.length === 0 ? (
+            {paramsFetch.total === 0 ? (
                 <EmptyState
                     title="No categories yet"
                     description="Create a category to organize your items."
                 />
             ) : (
                 <TablePaginate
-                    data={dummyCategories}
+                    data={paramsFetch.data}
                     columns={columnList}
-                    page={1}
-                    pageSize={10}
-                    total={dummyCategories.length}
+                    page={paramsFetch.page}
+                    pageSize={paramsFetch.page_size}
+                    total={paramsFetch.total}
+                    onChangePage={handleChange}
                 />
             )}
 
@@ -103,17 +150,11 @@ const Categories = () => {
                 title="Delete category"
                 footer={
                     <>
-                        <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+                        <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
                             Cancel
                         </Button>
-                        <Button
-                            variant="danger"
-                            onClick={() => {
-                                setDeleteTarget(null)
-                                toast.success("Category deleted")
-                            }}
-                        >
-                            Delete
+                        <Button variant="danger" onClick={handleDelete} disabled={deleting}>
+                            {deleting ? "Deleting..." : "Delete"}
                         </Button>
                     </>
                 }

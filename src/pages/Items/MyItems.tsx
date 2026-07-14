@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-toastify"
 import Badge from "../../components/ui/Badge"
@@ -6,23 +6,61 @@ import Button from "../../components/ui/Button"
 import EmptyState from "../../components/utilities/EmptyState"
 import ModalCustom from "../../components/utilities/ModalCustom"
 import TablePaginate from "../../components/utilities/TablePaginate"
-import { currentUser, dummyItems } from "../../data/dummy"
-import type { itemData } from "../../interface/item"
+import { type getItem, type itemData } from "../../interface/item"
+import loadingStore from "../../store/LoadingStore"
+import ItemsServices from "../../services/items.apis"
+import profileStore from "../../store/ProfileStore"
 
 const MyItems = () => {
     const navigate = useNavigate()
-    const [deleteTarget, setDeleteTarget] = useState<itemData | null>(null)
+    const getProfile = profileStore((state) => state.profile)
+    const setLoading = loadingStore((state) => state.setLoading)
+    const [showModalDelete, setShowModalDelete] = useState(false)
+    const [detailDelete, setDetailDelete] = useState<itemData | null>(null)
+    const [paramsFetch, setParamsFetch] = useState<getItem>({
+        page: 1,
+        page_size: 10,
+        data: [],
+        total: 10
+    })
 
-    const myItems = dummyItems.filter((item) => item.owner_id === currentUser.id)
+      const fetchData = (page: number, page_size: number) => {
+        setLoading(true)
+        ItemsServices.getMyItems(`?ownerId=${getProfile?.id}&page=${page}&page_size=${page_size}`)
+            .then((res) => {
+                setParamsFetch(res)
+            })
+            .finally(() => {
+                setLoading(false)
+            })
+    }
+
+    const handleChange = (page: number) => {
+        fetchData(page, paramsFetch.page_size)
+    }
+
+    useEffect(() => {
+        fetchData(paramsFetch.page, paramsFetch.page_size)
+    }, [getProfile])
+
+
+
+
+    
+    const handleDelete = () => {
+        setLoading(true)
+        ItemsServices.deleteItem(detailDelete?.id).then(() => {
+            toast.success("Item deleted successfully")
+            fetchData(paramsFetch.page, paramsFetch.page_size)
+        }).finally(() => {
+            setLoading(false)
+        })
+    }
 
     const columnList = [
         {
             title: "Name",
             cell: (row: itemData) => <span className="font-medium text-gray-900">{row.name}</span>,
-        },
-        {
-            title: "Serial",
-            cell: (row: itemData) => row.serial_no,
         },
         {
             title: "Category",
@@ -43,7 +81,7 @@ const MyItems = () => {
                     <Button variant="secondary" onClick={() => navigate(`/my-items/${row.id}/edit`)}>
                         Edit
                     </Button>
-                    <Button variant="danger" onClick={() => setDeleteTarget(row)}>
+                    <Button variant="danger" onClick={() => {setDetailDelete(row);setShowModalDelete(true)}}>
                         Delete
                     </Button>
                 </div>
@@ -63,7 +101,7 @@ const MyItems = () => {
                 </Link>
             </div>
 
-            {myItems.length === 0 ? (
+            {paramsFetch.total === 0? (
                 <EmptyState
                     title="You haven't listed any items yet"
                     description="Add your first item so others can borrow it."
@@ -75,29 +113,27 @@ const MyItems = () => {
                 />
             ) : (
                 <TablePaginate
-                    data={myItems}
+                    data={paramsFetch.data}
                     columns={columnList}
-                    page={1}
-                    pageSize={10}
-                    total={myItems.length}
+                    page={paramsFetch.page}
+                    pageSize={paramsFetch.page_size}
+                    total={paramsFetch.total}
+                    onChangePage={handleChange}
                 />
             )}
 
             <ModalCustom
-                isOpen={deleteTarget !== null}
-                close={() => setDeleteTarget(null)}
+                isOpen={showModalDelete}
+                close={() => setShowModalDelete(false)}
                 title="Delete item"
                 footer={
                     <>
-                        <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+                        <Button variant="secondary" onClick={() => setShowModalDelete(false)}>
                             Cancel
                         </Button>
                         <Button
                             variant="danger"
-                            onClick={() => {
-                                toast.success(`"${deleteTarget?.name}" deleted`)
-                                setDeleteTarget(null)
-                            }}
+                            onClick={handleDelete}
                         >
                             Delete
                         </Button>
@@ -106,7 +142,7 @@ const MyItems = () => {
             >
                 <p className="text-sm text-gray-600">
                     Are you sure you want to delete{" "}
-                    <span className="font-medium text-gray-900">{deleteTarget?.name}</span>? This action cannot
+                    <span className="font-medium text-gray-900">{detailDelete?.name}</span>? This action cannot
                     be undone.
                 </p>
             </ModalCustom>

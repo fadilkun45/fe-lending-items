@@ -27,8 +27,6 @@ export interface postCreateItem {
 }
 
 export interface getItem {
-    code: number
-    status: string
     data: itemData[]
     page: number
     page_size: number

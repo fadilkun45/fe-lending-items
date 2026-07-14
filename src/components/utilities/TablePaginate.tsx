@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 interface Column<T> {
     title: string
-    cell: (row: T) => ReactNode
+    cell: (row: T, index: number) => ReactNode
 }
 
 interface TablePaginateProps<T> {
@@ -36,7 +36,7 @@ const TablePaginate = <T,>({ data, columns, page, pageSize, total, onChangePage 
                             <tr key={i} className="hover:bg-gray-50">
                                 {columns.map((col) => (
                                     <td key={col.title} className="px-4 py-3">
-                                        {col.cell(row)}
+                                        {col.cell(row, i)}
                                     </td>
                                 ))}
                             </tr>
@@ -52,7 +52,7 @@ const TablePaginate = <T,>({ data, columns, page, pageSize, total, onChangePage 
                         {columns.map((col) => (
                             <div key={col.title} className="flex items-center justify-between gap-x-3">
                                 <p className="text-xs uppercase text-gray-400">{col.title}</p>
-                                <div className="text-right text-sm text-gray-700">{col.cell(row)}</div>
+                                <div className="text-right text-sm text-gray-700">{col.cell(row, i)}</div>
                             </div>
                         ))}
                     </div>
