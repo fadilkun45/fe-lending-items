@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import dayjs from "dayjs"
 import { toast } from "react-toastify"
@@ -6,15 +6,58 @@ import Badge from "../../components/ui/Badge"
 import Button from "../../components/ui/Button"
 import EmptyState from "../../components/utilities/EmptyState"
 import ModalCustom from "../../components/utilities/ModalCustom"
-import { dummyItems } from "../../data/dummy"
+import ItemsServices from "../../services/items.apis"
+import LoansServices from "../../services/loans.apis"
+import profileStore from "../../store/ProfileStore"
+import type { itemData } from "../../interface/item"
 
 const ItemDetail = () => {
     const { id } = useParams()
+    const profile = profileStore((state) => state.profile)
+
+    const [item, setItem] = useState<itemData | null>(null)
+    const [loading, setPageLoading] = useState(true)
     const [showBorrowModal, setShowBorrowModal] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
 
-    const item = dummyItems.find((it) => it.id === Number(id))
+    const fetchItem = () => {
+        setPageLoading(true)
+        ItemsServices.getItem(`/${id}`)
+            .then((res) => {
+                setItem(res)
+            })
+            .catch(() => {
+                setItem(null)
+            })
+            .finally(() => {
+                setPageLoading(false)
+            })
+    }
 
-    if (!item) {
+    useEffect(() => {
+        fetchItem()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id])
+
+    const handleBorrow = () => {
+        if (!item || !profile) return
+
+        setSubmitting(true)
+        LoansServices.borrowItem({ borrower_id: profile.id, item_id: item.id })
+            .then(() => {
+                toast.success(`Borrow request for "${item.name}" submitted`)
+                setShowBorrowModal(false)
+                fetchItem()
+            })
+            .catch((err) => {
+                toast.error(err.response?.data?.message ?? "Failed to borrow item")
+            })
+            .finally(() => {
+                setSubmitting(false)
+            })
+    }
+
+    if (!loading && !item) {
         return (
             <EmptyState
                 title="Item not found"
@@ -27,6 +70,8 @@ const ItemDetail = () => {
             />
         )
     }
+
+    if (!item) return null
 
     const fields = [
         { label: "Serial number", value: item.serial_no },
@@ -78,16 +123,11 @@ const ItemDetail = () => {
                 title="Borrow item"
                 footer={
                     <>
-                        <Button variant="secondary" onClick={() => setShowBorrowModal(false)}>
+                        <Button variant="secondary" onClick={() => setShowBorrowModal(false)} disabled={submitting}>
                             Cancel
                         </Button>
-                        <Button
-                            onClick={() => {
-                                setShowBorrowModal(false)
-                                toast.success(`Borrow request for "${item.name}" submitted`)
-                            }}
-                        >
-                            Confirm
+                        <Button onClick={handleBorrow} disabled={submitting}>
+                            {submitting ? "Confirming..." : "Confirm"}
                         </Button>
                     </>
                 }

@@ -1,5 +1,4 @@
 import { useState } from "react"
-import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
@@ -13,23 +12,23 @@ const Register = () => {
     const navigate = useNavigate()
     const setLoading = loadingStore((state) => state.setLoading)
 
-    const [name, setName] = useState("")
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
-    const [confirmPassword, setConfirmPassword] = useState("")
+    const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "" })
     const [confirmError, setConfirmError] = useState("")
 
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault()
+    const handleChange = (key: keyof typeof form, value: string) => {
+        setForm((prev) => ({ ...prev, [key]: value }))
+        if (key === "confirmPassword") setConfirmError("")
+    }
 
-        if (password !== confirmPassword) {
+    const handleSubmit = () => {
+        if (form.password !== form.confirmPassword) {
             setConfirmError("Passwords do not match")
             return
         }
         setConfirmError("")
         setLoading(true)
 
-        UsersServices.register({ name, email, password })
+        UsersServices.register({ name: form.name, email: form.email, password: form.password })
             .then(() => {
                 toast.success("Account created, please sign in")
                 navigate("/login")
@@ -55,14 +54,14 @@ const Register = () => {
                         Join LoanItems and start sharing items today.
                     </p>
 
-                    <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-y-4">
+                    <div className="mt-8 flex flex-col gap-y-4">
                         <Input
                             id="name"
                             label="Name"
                             type="text"
                             placeholder="Your name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            value={form.name}
+                            onChange={(e) => handleChange("name", e.target.value)}
                             required
                         />
                         <Input
@@ -70,34 +69,31 @@ const Register = () => {
                             label="Email"
                             type="email"
                             placeholder="you@mail.com"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            value={form.email}
+                            onChange={(e) => handleChange("email", e.target.value)}
                             required
                         />
                         <PasswordInput
                             id="password"
                             label="Password"
                             placeholder="••••••••"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            value={form.password}
+                            onChange={(e) => handleChange("password", e.target.value)}
                             required
                         />
                         <PasswordInput
                             id="confirm-password"
                             label="Confirm password"
                             placeholder="••••••••"
-                            value={confirmPassword}
-                            onChange={(e) => {
-                                setConfirmPassword(e.target.value)
-                                setConfirmError("")
-                            }}
+                            value={form.confirmPassword}
+                            onChange={(e) => handleChange("confirmPassword", e.target.value)}
                             error={confirmError}
                             required
                         />
-                        <Button type="submit" className="mt-2 w-full">
+                        <Button type="button" onClick={handleSubmit} className="mt-2 w-full">
                             Create account
                         </Button>
-                    </form>
+                    </div>
 
                     <p className="mt-6 text-center text-sm text-gray-500">
                         Already have an account?{" "}

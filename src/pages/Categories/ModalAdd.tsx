@@ -1,5 +1,4 @@
 import { useState } from "react"
-import type { FormEvent } from "react"
 import Button from "../../components/ui/Button"
 import Input from "../../components/ui/Input"
 import ModalCustom from "../../components/utilities/ModalCustom"
@@ -16,14 +15,13 @@ interface ModalAddProps {
 const ModalAdd = ({ isOpen, isEdit, obj, close, onSubmit }: ModalAddProps) => {
     const [name, setName] = useState(obj?.name ?? "")
 
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault()
+    const handleSubmit = () => {
         onSubmit(name)
     }
 
     return (
         <ModalCustom isOpen={isOpen} close={close} title={isEdit ? "Edit Category" : "New Category"}>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-y-4">
+            <div className="flex flex-col gap-y-4">
                 <Input
                     id="category-name"
                     label="Name"
@@ -37,9 +35,11 @@ const ModalAdd = ({ isOpen, isEdit, obj, close, onSubmit }: ModalAddProps) => {
                     <Button type="button" variant="secondary" onClick={close}>
                         Cancel
                     </Button>
-                    <Button type="submit">{isEdit ? "Save changes" : "Create"}</Button>
+                    <Button type="button" onClick={handleSubmit}>
+                        {isEdit ? "Save changes" : "Create"}
+                    </Button>
                 </div>
-            </form>
+            </div>
         </ModalCustom>
     )
 }

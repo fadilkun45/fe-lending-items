@@ -1,14 +1,35 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import Badge from "../../components/ui/Badge"
-import Select from "../../components/ui/Select"
 import EmptyState from "../../components/utilities/EmptyState"
-import { dummyCategories, dummyItems } from "../../data/dummy"
-import { helperFunctions } from "../../utils/helpers"
+import ItemsServices from "../../services/items.apis"
+import loadingStore from "../../store/LoadingStore"
+import type { itemData } from "../../interface/item"
 
-const categoryOptions = helperFunctions.formatOptionsDropdown(dummyCategories, "id", "name")
+const PAGE_SIZE = 12
 
 const ItemsList = () => {
-    const items = dummyItems.filter((item) => item.status === "AVAILABLE" || item.status === "BORROWED")
+    const setLoading = loadingStore((state) => state.setLoading)
+
+    const [items, setItems] = useState<itemData[]>([])
+    const [page, setPage] = useState(1)
+    const [total, setTotal] = useState(0)
+
+    useEffect(() => {
+        setLoading(true)
+        ItemsServices.getItems(`?page=${page}&page_size=${PAGE_SIZE}`)
+            .then((res) => {
+                setItems(res.data)
+                setTotal(res.total)
+            })
+            .finally(() => {
+                setLoading(false)
+            })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page])
+
+    const visibleItems = items.filter((item) => item.status === "AVAILABLE" || item.status === "BORROWED")
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
     return (
         <div className="flex flex-col gap-y-6">
@@ -17,26 +38,11 @@ const ItemsList = () => {
                 <p className="text-sm text-gray-500">Find items shared by other people.</p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-                <input
-                    type="text"
-                    placeholder="Search items..."
-                    className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
-                />
-                <div className="sm:w-56">
-                    <Select
-                        options={categoryOptions}
-                        placeholder="All categories"
-                        isClearable
-                    />
-                </div>
-            </div>
-
-            {items.length === 0 ? (
-                <EmptyState title="No items found" description="Try a different search or category." />
+            {visibleItems.length === 0 ? (
+                <EmptyState title="No items found" description="There are no items to browse right now." />
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((item) => (
+                    {visibleItems.map((item) => (
                         <Link
                             key={item.id}
                             to={`/items/${item.id}`}
@@ -61,17 +67,19 @@ const ItemsList = () => {
 
             <div className="flex items-center justify-between text-sm text-gray-600">
                 <p>
-                    Page 1 of 1 — {items.length} total
+                    Page {page} of {totalPages} — {total} total
                 </p>
                 <div className="flex gap-x-2">
                     <button
-                        disabled
+                        disabled={page <= 1}
+                        onClick={() => setPage((prev) => prev - 1)}
                         className="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         Prev
                     </button>
                     <button
-                        disabled
+                        disabled={page >= totalPages}
+                        onClick={() => setPage((prev) => prev + 1)}
                         className="rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         Next

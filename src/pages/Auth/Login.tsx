@@ -1,5 +1,4 @@
 import { useState } from "react"
-import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 import { toast } from "react-toastify"
 import Button from "../../components/ui/Button"
@@ -15,14 +14,16 @@ const Login = () => {
     const setProfile = profileStore((state) => state.setProfile)
     const setLoading = loadingStore((state) => state.setLoading)
 
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
+    const [form, setForm] = useState({ email: "", password: "" })
 
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault()
+    const handleChange = (key: keyof typeof form, value: string) => {
+        setForm((prev) => ({ ...prev, [key]: value }))
+    }
+
+    const handleSubmit = () => {
         setLoading(true)
 
-        UsersServices.login({ email, password })
+        UsersServices.login(form)
             .then((res) => {
                 setProfile(res.user)
                 navigate("/")
@@ -48,28 +49,28 @@ const Login = () => {
                         Sign in to borrow and lend items with people around you.
                     </p>
 
-                    <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-y-4">
+                    <div className="mt-8 flex flex-col gap-y-4">
                         <Input
                             id="email"
                             label="Email"
                             type="email"
                             placeholder="you@mail.com"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            value={form.email}
+                            onChange={(e) => handleChange("email", e.target.value)}
                             required
                         />
                         <PasswordInput
                             id="password"
                             label="Password"
                             placeholder="••••••••"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            value={form.password}
+                            onChange={(e) => handleChange("password", e.target.value)}
                             required
                         />
-                        <Button type="submit" className="mt-2 w-full">
+                        <Button type="button" onClick={handleSubmit} className="mt-2 w-full">
                             Sign in
                         </Button>
-                    </form>
+                    </div>
 
                     <p className="mt-6 text-center text-sm text-gray-500">
                         Don't have an account?{" "}
